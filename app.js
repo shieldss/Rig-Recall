@@ -1,5 +1,5 @@
-import {DSL,pedals} from './gear.js';
-import {key,uid,initial,makeAmp,importRig,move} from './core.js';
+import {DSL,pedals} from './gear.js?v=2';
+import {key,uid,initial,makeAmp,importRig,move,upgradeStarters} from './core.js?v=2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const opt=(v,s=v,selected)=>'<option value="'+esc(v)+'"'+(selected===v?' selected':'')+'>'+esc(s)+'</option>';
@@ -17,7 +17,11 @@ function save(){
 }
 function renderList(){
  const items=state.presets.filter(p=>(!favorites||p.favorite)&&[p.artist,p.song,p.guitar,p.tags,p.location,ampOf(p).name].join(' ').toLowerCase().includes(query));
- $('#list').innerHTML=items.map(p=>'<button class="preset '+(p.id===current()?.id?'active':'')+'" data-act="select" data-id="'+esc(p.id)+'" '+(p.id===current()?.id?'aria-current="true"':'')+'><span><strong>'+esc(p.artist)+'</strong><small>'+esc(p.song||ampOf(p).name)+'</small></span><i aria-hidden="true">'+(p.favorite?'★':'›')+'</i></button>').join('')||'<p class="muted">No matching presets.</p>';
+ const select=$('#artist-select'), selected=current()?.id;
+ const choice=items.some(p=>p.id===selected)?selected:'';
+ select.innerHTML=(choice?'':opt('',items.length?'Choose an artist preset':'No matching presets',''))+
+  items.map(p=>opt(p.id,p.artist+(p.song?' · '+p.song:'')+(p.favorite?' ★':''),choice)).join('');
+ select.disabled=!items.length;
  $('#filter').textContent=favorites?'★':'☆';$('#filter').setAttribute('aria-pressed',favorites);
 }
 function dial(f,v,id,context=''){
@@ -52,7 +56,7 @@ function render(){
  const p=current();
  if(!p){workspace.innerHTML='<section class="block"><h2>No presets yet</h2><button data-act="new" class="primary">+ New preset</button></section>';return}
  const a=ampOf(p);
- workspace.innerHTML='<section class="block title-block"><div class="eyebrow">CURRENT PRESET'+(p.source.startsWith('Earlier')?' / ARTIST STARTING POINT':'')+'</div><div class="title-row"><div><h2>'+esc(p.artist)+'</h2><p>'+esc(p.song||a.name)+'</p></div><button data-act="favorite" class="star" aria-pressed="'+!!p.favorite+'" aria-label="Favorite this preset">'+(p.favorite?'★':'☆')+'</button></div><div class="chips">'+[p.guitar,p.location,p.tags].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><div class="toolbar"><button data-act="meta">Edit details</button><button data-act="duplicate">Duplicate</button><button data-act="export-one">Export</button></div></section>'+
+ workspace.innerHTML='<section class="block title-block"><div class="eyebrow">CURRENT PRESET'+((p.source.startsWith('Earlier')||p.source.startsWith('DSL40C cheat sheet'))?' / ARTIST STARTING POINT':'')+'</div><div class="title-row"><div><h2>'+esc(p.artist)+'</h2><p>'+esc(p.song||a.name)+'</p></div><button data-act="favorite" class="star" aria-pressed="'+!!p.favorite+'" aria-label="Favorite this preset">'+(p.favorite?'★':'☆')+'</button></div><div class="chips">'+[p.guitar,p.location,p.tags].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><div class="toolbar"><button data-act="meta">Edit details</button><button data-act="duplicate">Duplicate</button><button data-act="export-one">Export</button></div></section>'+
  '<section class="block"><div class="section-head"><div><div class="eyebrow">02 / AMPLIFIER</div><h3>Amp settings</h3></div><button data-act="amp">Change amp</button></div>'+drawAmp(p,a)+'<p class="muted footnote">Tap a knob to edit. A dot means no value was recorded.</p></section>'+
  '<section class="block"><div class="section-head"><div><div class="eyebrow">03 / SIGNAL PATH</div><h3>Pedalboard</h3></div></div>'+drawStage(p,'input')+drawStage(p,'loop')+'<p class="muted footnote">Drag pedals on desktop or use the arrows. Edit a pedal to move it between the amp input and FX loop.</p></section>'+
  '<section class="block notes"><div class="section-head"><div><div class="eyebrow">04 / SESSION NOTES</div><h3>Notes</h3></div><button data-act="meta">Edit notes</button></div><p>'+esc(p.notes||'Save pickup choices, routing notes, or anything you want to remember.')+'</p><small>'+esc(p.source)+'</small></section>'+
@@ -109,7 +113,6 @@ document.addEventListener('click',e=>{
  const p=current(), a=p&&ampOf(p), id=b.dataset.id, action=b.dataset.act;
  if(action==='close'){dlg.close();return}
  if(action==='filter'){favorites=!favorites;renderList();return}
- if(action==='select'){state.selected=id;save();render();if(matchMedia('(max-width:730px)').matches)workspace.scrollIntoView({block:'start'});return}
  if(action==='import'){
  dialog('Import artist settings',area('Paste preset or backup JSON','payload','','placeholder="Paste JSON here"')+'<label>Or choose a JSON file<input type="file" name="file" accept=".json,application/json"></label><details><summary>Example format</summary><pre>'+esc(JSON.stringify(example,null,2))+'</pre><button type="button" data-act="example">Use example</button></details><p class="muted">Import adds new copies. It never replaces your existing presets.</p>',async d=>{
  const f=d.get('file');if(f?.size>500000)throw Error('Use a file under 500 KB.');
@@ -158,6 +161,12 @@ document.addEventListener('click',e=>{
  save();render();
  workspace.querySelector('[data-pedal="'+CSS.escape(id)+'"] [data-act="'+action+'"]:not(:disabled)')?.focus()??undefined;
 });
+$('#artist-select').addEventListener('change',e=>{
+ const id=e.target.value;
+ if(!state.presets.some(p=>p.id===id))return;
+ state.selected=id;save();render();
+ note('Showing '+current().artist+'.');
+});
 $('#search').addEventListener('input',e=>{query=e.target.value.toLowerCase().trim();renderList()});
 workspace.addEventListener('dragstart',e=>{const el=e.target.closest('[data-pedal]');if(!el)return;drag=el.dataset.pedal;e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='move'});
 workspace.addEventListener('dragover',e=>{if(drag&&e.target.closest('[data-pedal]'))e.preventDefault()});
@@ -169,5 +178,6 @@ workspace.addEventListener('drop',e=>{
  if(idx<0||target<0||p.chain[idx].stage!==p.chain[target].stage)return;
  const [entry]=p.chain.splice(idx,1);p.chain.splice(target,0,entry);drag=null;save();render();note('Pedal order updated.');
 });
+if(upgradeStarters(state))save();
 render();
 navigator.serviceWorker?.register('./sw.js').catch(()=>{});

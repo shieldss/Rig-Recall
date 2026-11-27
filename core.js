@@ -1,7 +1,7 @@
-import {DSL,pedals,presets} from './gear.js';
+import {DSL,pedals,presets,ampValues} from './gear.js?v=2';
 export const key='rig-recall.v1';
 export const uid=()=>globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)+Date.now().toString(36);
-export const initial=()=>({version:1,selected:presets[0].id,amps:[structuredClone(DSL)],presets:structuredClone(presets)});
+export const initial=()=>({version:1,starterRevision:2,selected:presets[0].id,amps:[structuredClone(DSL)],presets:structuredClone(presets)});
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const txt=(v,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
 const ident=/^[a-z][a-z0-9-]{0,63}$/i;
@@ -74,4 +74,36 @@ export function move(chain,id,delta){
  const same=chain.filter(p=>p.stage===chain[i].stage);
  const j=same.indexOf(chain[i])+delta;if(j<0||j>=same.length)return false;
  const k=chain.indexOf(same[j]);[chain[i],chain[k]]=[chain[k],chain[i]];return true;
+}
+
+// Refresh the starter library once without replacing edited settings, custom rigs, or deleted presets.
+export function upgradeStarters(state){
+ if((state.starterRevision??1)>=2)return false;
+ const previous={
+  slash:[5,5,7,5,4,4],zz:[5],evh:[7,5,7,6,5,4],zakk:[6,5,7,6,6,4],jimi:[6,5,8,6,5,4,0],
+  john:[4,4,6,7,5,3,2],lenny:[5,5,7,6,5,4,2]
+ };
+ const notes={
+  zz:'Main riff. Amp EQ values from the earlier interactive card weren’t recoverable; unset controls are blank.',
+  jimi:'Earlier range: Gain 6–7, Reverb 0–1. Good Vibes optional for a live-style solo.'
+ };
+ for(const p of state.presets){
+  const fresh=presets.find(x=>x.id===p.id);
+  if(!fresh||p.ampId!==fresh.ampId||p.mode!==fresh.mode)continue;
+  if(Object.hasOwn(previous,p.id)&&obj(p.settings)){
+   const before=ampValues(fresh.mode,previous[p.id]);
+   for(const [control,value] of Object.entries(fresh.settings)){
+    if(p.settings[control]===before[control])p.settings[control]=value;
+   }
+   if(p.source==='Earlier DSL40C recommendations · starting point')p.source='Earlier recommendations · DSL40C cheat sheet values checked';
+   if(p.notes===notes[p.id])p.notes=fresh.notes;
+  }
+  const eq=fresh.chain.find(x=>x.model==='eq');
+  if(eq&&Array.isArray(p.chain)&&!p.chain.some(x=>x.model==='eq')){
+   const firstLoop=p.chain.findIndex(x=>x.stage==='loop');
+   p.chain.splice(firstLoop<0?p.chain.length:firstLoop,0,structuredClone(eq));
+  }
+ }
+ state.starterRevision=2;
+ return true;
 }

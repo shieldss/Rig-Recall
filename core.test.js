@@ -8,7 +8,7 @@ test('all starter presets survive JSON export/import',()=>{
  assert.equal(x.presets.length,presets.length);
  assert.deepEqual(x.presets[0].settings,initialState.presets[0].settings);
  assert.equal(x.presets.find(x=>x.artist==='Nile Rodgers').settings.classicGain,undefined);
- assert.equal(x.presets.find(x=>x.artist==='Jimi Hendrix').settings.classicReverb,0);
+ assert.equal(x.presets.find(x=>x.artist==='Jimi Hendrix').settings.classicReverb,1);
 });
 test('custom amp and favorite metadata round-trip',()=>{
  const amp=makeAmp('Studio 10',['Gain','ISF'],['Clean','OD']);
@@ -31,4 +31,39 @@ test('reorder stays inside the selected signal stage',()=>{
  const p=[{id:'1',stage:'input'},{id:'2',stage:'loop'},{id:'3',stage:'input'}];
  assert.equal(move(p,'3',-1),true);assert.deepEqual(p.map(x=>x.id),['3','2','1']);
  assert.equal(move(p,'2',-1),false);
+});
+test('amp and MXR values match the two reference sheets',()=>{
+ const d=initial().presets;
+ const rows=[
+  ['slash',[6,6,8,5,4,5,2]],['zz',[5,4,7,6,5,3,1]],['evh',[7,5,7,6,5,4,1]],['zakk',[6,5,7,6,6,4,1]],
+  ['jimi',[6,5,8,6,5,4,1]],['john',[4,4,6,7,5,3,2]],['lenny',[5,5,7,6,5,4,2]]
+ ];
+ for(const [id,vals] of rows){
+  const p=d.find(x=>x.id===id), active=id==='zakk'?'ultra':'classic';
+  assert.deepEqual([active+'Gain','bass','middle','treble','presence','resonance',active+'Reverb'].map(k=>p.settings[k]),vals);
+  assert.equal(p.settings[active+'Volume'],undefined);
+  assert.equal(p.toneShift,false);
+  assert.equal(p.chain.find(x=>x.model==='eq').enabled,false);
+ }
+ const zz=d.find(p=>p.id==='zz').chain.find(x=>x.model==='eq');
+ assert.deepEqual(Object.values(zz.settings),[0,-6,-3,-1,1,2,2,1,0,-2,-4,0]);assert.equal(zz.stage,'loop');
+ assert.equal(d.find(p=>p.id==='nile').chain.find(x=>x.model==='eq').settings['4 kHz'],3);
+});
+test('starter migration preserves edited and cleared knobs and does not restore deleted presets',async()=>{
+ const {upgradeStarters}=await import('./core.js');
+ const s=initial();
+ const slash=s.presets.find(p=>p.id==='slash');
+ slash.settings={classicGain:8,bass:5,middle:7,presence:4,resonance:4,classicVolume:3};
+ slash.favorite=true;
+ slash.chain=slash.chain.filter(x=>x.model!=='eq');
+ s.presets=s.presets.filter(p=>p.id!=='nile');
+ delete s.starterRevision;
+ assert.equal(upgradeStarters(s),true);
+ assert.deepEqual(slash.settings,{classicGain:8,bass:6,middle:8,presence:4,resonance:5,classicVolume:3,classicReverb:2});
+ assert.equal(slash.favorite,true);
+ assert.equal(slash.chain.filter(x=>x.model==='eq').length,1);
+ assert.equal(s.presets.some(p=>p.id==='nile'),false);
+ slash.settings.bass=2;
+ assert.equal(upgradeStarters(s),false);
+ assert.equal(slash.settings.bass,2);
 });

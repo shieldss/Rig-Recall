@@ -18,16 +18,38 @@ export const pedals={
  aby:mk('AB/Y','Switch box','Routing','#545963','dual',[{label:'Route',options:['A','B','Y']}])
 };
 const pedal=(model,settings={},stage='input',notes='')=>({model,settings,stage,enabled:true,notes});
-const seed=(id,artist,song,mode,[gain,bass,middle,treble,presence,resonance,reverb],chain=[],notes='')=>{
-const ultra=mode.startsWith('Lead'), pairs=[[ultra?'ultraGain':'classicGain',gain],['bass',bass],['middle',middle],['treble',treble],['presence',presence],['resonance',resonance],[ultra?'ultraReverb':'classicReverb',reverb]];
-return {id,artist,song,ampId:DSL.id,mode,toneShift:false,settings:Object.fromEntries(pairs.filter(([,x])=>x!=null)),chain:chain.map((p,i)=>({...p,id:id+'-p'+i})),notes,source:'Earlier DSL40C recommendations · starting point'};
+export const verifiedAmpValues={
+ // Updated DSL40C print sheet: gain, bass, middle, treble, presence, resonance, reverb.
+ slash:[6,6,8,5,4,5,2], zz:[5,4,7,6,5,3,1], evh:[7,5,7,6,5,4,1],
+ zakk:[6,5,7,6,6,4,1], jimi:[6,5,8,6,5,4,1], john:[4,4,6,7,5,3,2], lenny:[5,5,7,6,5,4,2]
+};
+const eqValues={
+ // MXR 10-Band EQ print sheet: low to high bands, in dB.
+ slash:[-6,-4,-2,0,1,3,3,1,-2,-4], zz:[-6,-3,-1,1,2,2,1,0,-2,-4],
+ evh:[-6,-3,0,1,2,3,2,1,-2,-4], zakk:[-8,-5,-2,-1,0,2,4,2,-2,-5],
+ jimi:[-4,-2,0,1,2,1,0,-1,-2,-4], john:[-4,-2,-1,0,0,1,2,2,0,-2],
+ lenny:[-5,-2,0,2,3,2,0,-1,-3,-5], nile:[-6,-4,-2,-1,0,1,3,3,1,-2]
+};
+export function ampValues(mode,[gain,bass,middle,treble,presence,resonance,reverb]){
+ const ultra=mode.startsWith('Lead');
+ return Object.fromEntries([[ultra?'ultraGain':'classicGain',gain],['bass',bass],['middle',middle],['treble',treble],['presence',presence],['resonance',resonance],[ultra?'ultraReverb':'classicReverb',reverb]].filter(([,v])=>v!=null));
+}
+const seed=(id,artist,song,mode,values,chain=[],notes='')=>{
+ const verified=verifiedAmpValues[id], eq=eqValues[id];
+ const board=chain.map((p,i)=>({...p,id:id+'-p'+i}));
+ if(eq){
+  const entry={...pedal('eq',Object.fromEntries(pedals.eq.controls.map(({label},i)=>[label,[0,...eq,0][i]])),'loop','Optional: exact dB values from the MXR 10-Band EQ cheat sheet. Engage when you want the extra EQ.'),id:id+'-eq',enabled:false};
+  const i=board.findIndex(x=>x.stage==='loop');
+  board.splice(i<0?board.length:i,0,entry);
+ }
+ return {id,artist,song,ampId:DSL.id,mode,toneShift:false,settings:ampValues(mode,verified??values),chain:board,notes,source:verified?'DSL40C cheat sheet · artist-inspired starting point':'Earlier DSL40C recommendations · starting point'};
 };
 export const presets=[
 seed('slash','Slash','Appetite-era crunch','Crunch',[5,5,7,5,4,4],[pedal('ts',{Drive:1,Tone:5,Level:9},'input','Lead boost. Previous solo variant used amp Gain around 6.')],'Bridge humbucker. Use the channel volume to taste.'),
-seed('zz','ZZ Top','La Grange','Crunch',[5],[pedal('klon',{Gain:2,Treble:6,Output:7},'input','Gain 2–3 was suggested.')],'Main riff. Amp EQ values from the earlier interactive card weren’t recoverable; unset controls are blank.'),
+seed('zz','ZZ Top','La Grange','Crunch',[5],[pedal('klon',{Gain:2,Treble:6,Output:7},'input','Gain 2–3 was suggested.')],'Main riff. Use the channel volume to taste.'),
 seed('evh','Eddie Van Halen','Early Van Halen','Crunch',[7,5,7,6,5,4],[pedal('phase',{Circuit:'90',Voicing:'Script'},'input','Speed at 9 o’clock.')]),
 seed('zakk','Zakk Wylde','No More Tears','Lead 1',[6,5,7,6,6,4],[pedal('ts',{Drive:0,Tone:6,Level:9})],'Bridge humbucker. Optional solo delay: about 320 ms, 2–3 repeats, 15% mix.'),
-seed('jimi','Jimi Hendrix','Voodoo Child · Strat','Crunch',[6,5,8,6,5,4,0],[pedal('wah',{},'input','First in chain; broad sweeps for the opening.'),pedal('klon',{Gain:2,Treble:5,Output:8},'input','Main riff and leads.')],'Earlier range: Gain 6–7, Reverb 0–1. Good Vibes optional for a live-style solo.'),
+seed('jimi','Jimi Hendrix','Voodoo Child · Strat','Crunch',[6,5,8,6,5,4,0],[pedal('wah',{},'input','First in chain; broad sweeps for the opening.'),pedal('klon',{Gain:2,Treble:5,Output:8},'input','Main riff and leads.')],'Cheat sheet uses Gain 6 and Reverb 1. Good Vibes optional for a live-style solo.'),
 seed('john','John Frusciante','Chili Peppers cleans','Clean',[4,4,6,7,5,3,2],[pedal('boss',{},'loop','Optional clean chorus; Rate and Depth weren’t specified.')]),
 seed('lenny','Lenny Kravitz','Funk-rock crunch','Crunch',[5,5,7,6,5,4,2]),
 seed('nile','Nile Rodgers','Chic clean','Clean',[],[],'Strat position 4 or 2; effects off. The earlier interactive amp values weren’t recoverable.'),
