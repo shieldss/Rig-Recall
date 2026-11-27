@@ -1,2 +1,28 @@
-# Rig-Recall
-A local-first guitar amp and pedal preset notebook.
+# Rig Recall
+
+A local-first, installable guitar rig notebook. No backend, login, API keys, or audio processing. Personal edits stay in the current browser; export a JSON backup to move them to another device. Settings record how to dial in physical gear, not control it.
+
+## Run or deploy
+
+```sh
+npm test
+python3 -m http.server 8080
+```
+
+GitHub Pages: set **Settings → Pages → Deploy from a branch → main → /(root)**. No build command is required. Offline use works after the service worker has cached the first visit (HTTPS or localhost).
+
+## Presets
+
+Includes 15 earlier DSL40C recommendations as starting points, not documented artist rigs or exact transcriptions of inaccessible interactive cards. Unknown knob values stay blank. The amplifier panel is modeled on the DSL40C (not the DSL40CR), with both channel volumes and reverbs, shared EQ, and Tone Shift. The original [DSL40C handbook](https://s3.amazonaws.com/sonicc/uploads/Marshall-DSL40C-40-Watt-2-channel-1x12-inch-Tube-Combo-Amplifier-handbook.pdf) describes the hardware controls. The internal library is searchable by artist, song, guitar, location, amp, or tags. Star presets to filter them quickly.
+
+Pedals are original stylized illustrations, not product photos; cosmetic revisions may vary. Configure each pedal, leave unknown values blank, drag to reorder or use the arrows. The input and FX loop are separate ordered paths. For alternate or parallel wiring, use notes. Routing is a record of settings, not an electrical diagram.
+
+## Import format
+
+Paste or upload JSON. Imports append copies without overwriting presets. Export a single preset or the complete library, including amp definitions. The easiest starting point is the app’s editable example:
+
+```json
+{"artist":"My artist","song":"Song title","ampId":"dsl40c","mode":"Crunch","settings":{"classicGain":5,"treble":6},"chain":[{"model":"ts","stage":"input","settings":{"Drive":1,"Tone":5,"Level":8}}]}
+```
+
+Optional strings: `guitar`, `location`, `tags`, `notes`, `source`. Backup format: `{"version":1,"amps":[],"presets":[]}`. To add another amp in the UI, open **Change amp → Add amp model**, name its knobs and modes, then select it on a new preset. This app is unaffiliated with equipment manufacturers. 
