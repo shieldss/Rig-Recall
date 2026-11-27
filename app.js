@@ -1,5 +1,5 @@
-import {DSL,pedals} from './gear.js?v=2';
-import {key,uid,initial,makeAmp,importRig,move,upgradeStarters} from './core.js?v=2';
+import {DSL,pedals} from './gear.js?v=3';
+import {key,uid,initial,makeAmp,importRig,move,upgradeStarters} from './core.js?v=3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const opt=(v,s=v,selected)=>'<option value="'+esc(v)+'"'+(selected===v?' selected':'')+'>'+esc(s)+'</option>';

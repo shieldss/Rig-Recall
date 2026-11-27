@@ -1,5 +1,5 @@
-const CACHE='rig-recall-shell-v2';
-const shell=['./','./index.html','./styles.css?v=2','./app.js?v=2','./gear.js?v=2','./core.js?v=2','./icon.svg','./wordmark.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='rig-recall-shell-v3';
+const shell=['./','./index.html','./styles.css?v=3','./app.js?v=3','./gear.js?v=3','./core.js?v=3','./icon.svg','./wordmark.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x.startsWith('rig-recall-shell-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

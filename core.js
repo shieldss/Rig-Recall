@@ -1,7 +1,7 @@
-import {DSL,pedals,presets,ampValues} from './gear.js?v=2';
+import {DSL,pedals,presets,ampValues} from './gear.js?v=3';
 export const key='rig-recall.v1';
 export const uid=()=>globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)+Date.now().toString(36);
-export const initial=()=>({version:1,starterRevision:2,selected:presets[0].id,amps:[structuredClone(DSL)],presets:structuredClone(presets)});
+export const initial=()=>({version:1,starterRevision:3,selected:presets[0].id,amps:[structuredClone(DSL)],presets:structuredClone(presets)});
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const txt=(v,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
 const ident=/^[a-z][a-z0-9-]{0,63}$/i;
@@ -78,7 +78,8 @@ export function move(chain,id,delta){
 
 // Refresh the starter library once without replacing edited settings, custom rigs, or deleted presets.
 export function upgradeStarters(state){
- if((state.starterRevision??1)>=2)return false;
+ const revision=state.starterRevision??1;
+ if(revision>=3)return false;
  const previous={
   slash:[5,5,7,5,4,4],zz:[5],evh:[7,5,7,6,5,4],zakk:[6,5,7,6,6,4],jimi:[6,5,8,6,5,4,0],
   john:[4,4,6,7,5,3,2],lenny:[5,5,7,6,5,4,2]
@@ -87,7 +88,7 @@ export function upgradeStarters(state){
   zz:'Main riff. Amp EQ values from the earlier interactive card weren’t recoverable; unset controls are blank.',
   jimi:'Earlier range: Gain 6–7, Reverb 0–1. Good Vibes optional for a live-style solo.'
  };
- for(const p of state.presets){
+ if(revision<2)for(const p of state.presets){
   const fresh=presets.find(x=>x.id===p.id);
   if(!fresh||p.ampId!==fresh.ampId||p.mode!==fresh.mode)continue;
   if(Object.hasOwn(previous,p.id)&&obj(p.settings)){
@@ -104,6 +105,13 @@ export function upgradeStarters(state){
    p.chain.splice(firstLoop<0?p.chain.length:firstLoop,0,structuredClone(eq));
   }
  }
- state.starterRevision=2;
+ const nile=state.presets.find(p=>p.id==='nile'&&p.ampId===DSL.id&&p.mode==='Clean');
+ if(nile&&obj(nile.settings)){
+  const fresh=presets.find(p=>p.id==='nile');
+  for(const [k,v] of Object.entries(fresh.settings))if(!Object.hasOwn(nile.settings,k))nile.settings[k]=v;
+  if(nile.source==='Earlier DSL40C recommendations · starting point')nile.source=fresh.source;
+  if(nile.notes==='Strat position 4 or 2; effects off. The earlier interactive amp values weren’t recoverable.')nile.notes=fresh.notes;
+ }
+ state.starterRevision=3;
  return true;
 }

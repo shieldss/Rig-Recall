@@ -7,7 +7,7 @@ test('all starter presets survive JSON export/import',()=>{
  const x=importRig(JSON.stringify(initialState),[DSL]);
  assert.equal(x.presets.length,presets.length);
  assert.deepEqual(x.presets[0].settings,initialState.presets[0].settings);
- assert.equal(x.presets.find(x=>x.artist==='Nile Rodgers').settings.classicGain,undefined);
+ assert.equal(x.presets.find(x=>x.artist==='Nile Rodgers').settings.classicGain,3);
  assert.equal(x.presets.find(x=>x.artist==='Jimi Hendrix').settings.classicReverb,1);
 });
 test('custom amp and favorite metadata round-trip',()=>{
@@ -66,4 +66,18 @@ test('starter migration preserves edited and cleared knobs and does not restore 
  slash.settings.bass=2;
  assert.equal(upgradeStarters(s),false);
  assert.equal(slash.settings.bass,2);
+});
+test('Nile clean starting point fills blanks and retains user edits and bypassed EQ',async()=>{
+ const {upgradeStarters}=await import('./core.js');
+ const s=initial(), nile=s.presets.find(x=>x.id==='nile');
+ assert.deepEqual(nile.settings,{classicGain:3,bass:4,middle:5,treble:7,presence:5,resonance:2,classicReverb:1});
+ assert.equal(nile.settings.classicVolume,undefined);
+ assert.equal(nile.chain.find(x=>x.model==='eq').enabled,false);
+ s.starterRevision=2;
+ nile.settings={bass:1,classicVolume:3};
+ nile.notes='My rehearsal notes';
+ assert.equal(upgradeStarters(s),true);
+ assert.deepEqual(nile.settings,{classicGain:3,bass:1,middle:5,treble:7,presence:5,resonance:2,classicReverb:1,classicVolume:3});
+ assert.equal(nile.notes,'My rehearsal notes');
+ assert.equal(upgradeStarters(s),false);
 });

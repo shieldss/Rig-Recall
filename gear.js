@@ -42,7 +42,7 @@ const seed=(id,artist,song,mode,values,chain=[],notes='')=>{
   const i=board.findIndex(x=>x.stage==='loop');
   board.splice(i<0?board.length:i,0,entry);
  }
- return {id,artist,song,ampId:DSL.id,mode,toneShift:false,settings:ampValues(mode,verified??values),chain:board,notes,source:verified?'DSL40C cheat sheet · artist-inspired starting point':'Earlier DSL40C recommendations · starting point'};
+ return {id,artist,song,ampId:DSL.id,mode,toneShift:false,settings:ampValues(mode,verified??values),chain:board,notes,source:verified?'DSL40C cheat sheet · artist-inspired starting point':id==='nile'?'Nile Rodgers-inspired DSL40C starting point · not original rig settings':'Earlier DSL40C recommendations · starting point'};
 };
 export const presets=[
 seed('slash','Slash','Appetite-era crunch','Crunch',[5,5,7,5,4,4],[pedal('ts',{Drive:1,Tone:5,Level:9},'input','Lead boost. Previous solo variant used amp Gain around 6.')],'Bridge humbucker. Use the channel volume to taste.'),
@@ -52,7 +52,7 @@ seed('zakk','Zakk Wylde','No More Tears','Lead 1',[6,5,7,6,6,4],[pedal('ts',{Dri
 seed('jimi','Jimi Hendrix','Voodoo Child · Strat','Crunch',[6,5,8,6,5,4,0],[pedal('wah',{},'input','First in chain; broad sweeps for the opening.'),pedal('klon',{Gain:2,Treble:5,Output:8},'input','Main riff and leads.')],'Cheat sheet uses Gain 6 and Reverb 1. Good Vibes optional for a live-style solo.'),
 seed('john','John Frusciante','Chili Peppers cleans','Clean',[4,4,6,7,5,3,2],[pedal('boss',{},'loop','Optional clean chorus; Rate and Depth weren’t specified.')]),
 seed('lenny','Lenny Kravitz','Funk-rock crunch','Crunch',[5,5,7,6,5,4,2]),
-seed('nile','Nile Rodgers','Chic clean','Clean',[],[],'Strat position 4 or 2; effects off. The earlier interactive amp values weren’t recoverable.'),
+seed('nile','Nile Rodgers','Chic clean','Clean',[3,4,5,7,5,2,1],[],'Strat position 4 (neck + middle) or 2 (bridge + middle). Start with effects bypassed and set Classic Volume to taste. If hard strumming breaks up, lower Classic Gain.'),
 seed('page','Jimmy Page','Classic Zeppelin','Crunch',[5,4,7,7,6,3],[pedal('kot',{'R Drive':4,'R Tone':6,'R Volume':6},'input','Earlier single-side starting point; use whichever side you set to overdrive.')]),
 seed('angus','Angus Young','Back in Black','Crunch',[4,5,7,7,6,3]),
 seed('randy','Randy Rhoads','Crazy Train','Lead 1',[5,4,8,7,6,3],[pedal('ts',{Drive:1,Tone:6,Level:7})]),
