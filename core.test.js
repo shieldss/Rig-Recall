@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DSL,presets} from './gear.js';
-import {initial,importRig,makeAmp,move} from './core.js';
+import {DSL,pedals,presets,slashMxrPresetId} from './gear.js';
+import {initial,importRig,makeAmp,move,upgradeStarters} from './core.js';
 test('all starter presets survive JSON export/import',()=>{
  const initialState=initial();
  const x=importRig(JSON.stringify(initialState),[DSL]);
@@ -80,4 +80,47 @@ test('Nile clean starting point fills blanks and retains user edits and bypassed
  assert.deepEqual(nile.settings,{classicGain:3,bass:1,middle:5,treble:7,presence:5,resonance:2,classicReverb:1,classicVolume:3});
  assert.equal(nile.notes,'My rehearsal notes');
  assert.equal(upgradeStarters(s),false);
+});
+test('Slash M75 preset has the clean DSL40C settings and a single engaged input pedal',()=>{
+ const p=initial().presets.find(x=>x.id===slashMxrPresetId);
+ assert.equal(p.artist,'Slash');
+ assert.equal(p.ampId,DSL.id);
+ assert.equal(p.mode,'Clean');
+ assert.equal(p.toneShift,false);
+ assert.deepEqual(p.settings,{classicGain:3.5,bass:4,middle:6,treble:4,presence:3,resonance:3,classicReverb:1});
+ assert.deepEqual(pedals.m75.controls.map(c=>c.label),['Output','Distortion','Bass','Mid','Treble']);
+ assert.equal(p.chain.length,1);
+ const [m75]=p.chain;
+ assert.equal(m75.model,'m75');
+ assert.equal(m75.stage,'input');
+ assert.equal(m75.enabled,true);
+ assert.deepEqual(m75.settings,{Distortion:5.5,Bass:3.5,Mid:6.5,Treble:4});
+ assert.match(p.notes,/Distortion 12:30, Bass 10:30, Mid 1:30, Treble 11:00/);
+ const {presets:[copy]}=importRig(JSON.stringify(p),[DSL]);
+ assert.deepEqual(copy.chain[0].settings,m75.settings);
+ assert.match(copy.chain[0].notes,/match the bypassed volume/);
+});
+test('revision 4 adds one new starter without changing existing rigs or selection',()=>{
+ const s=initial();
+ s.starterRevision=3;
+ const slash=s.presets.find(p=>p.id==='slash');
+ slash.settings.classicGain=8;
+ slash.favorite=true;
+ delete s.presets.find(p=>p.id==='nile').settings.classicGain;
+ s.presets=s.presets.filter(p=>![slashMxrPresetId,'zz'].includes(p.id));
+ s.presets.push({id:'local',artist:'My local rig'});
+ s.selected='local';
+ const before=structuredClone(s.presets);
+ assert.equal(upgradeStarters(s),true);
+ assert.equal(s.starterRevision,4);
+ assert.equal(s.selected,'local');
+ assert.deepEqual(s.presets.filter(p=>p.id!==slashMxrPresetId),before);
+ const added=s.presets.find(p=>p.id===slashMxrPresetId);
+ added.chain[0].settings.Output=4;
+ assert.equal(upgradeStarters(s),false);
+ assert.equal(s.presets.filter(p=>p.id===slashMxrPresetId).length,1);
+ assert.equal(added.chain[0].settings.Output,4);
+ s.presets=s.presets.filter(p=>p.id!==slashMxrPresetId);
+ assert.equal(upgradeStarters(s),false);
+ assert.equal(s.presets.some(p=>p.id===slashMxrPresetId),false);
 });

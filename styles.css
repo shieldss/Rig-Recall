@@ -3,3 +3,9 @@
 @media(max-width:365px){.nav-actions button{font-size:12px;padding-inline:7px}.brand>img{width:28px}.brand .wordmark{width:89px}.brand small{font-size:7px}.knob{min-width:46px}.control-group{padding-inline:3px}.controls{gap:4px}}
 
 .select-label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:5px 0}#artist-select{min-height:46px;border-color:#766343;padding-right:4px}#artist-select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.star,#filter{color:var(--gold)}
+
+/* Silver M75 face: two level/gain knobs above the three EQ knobs. */
+.m75{background:linear-gradient(118deg,#f4f5f7a0,transparent 52%,#666a7240),var(--pedal)}
+.m75 .pedal-dials{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;gap:3px 0}
+.m75 .mini-dial{grid-column:span 2;max-width:none}
+.m75 .mini-dial:nth-child(-n+2){grid-column:span 3}

@@ -4,6 +4,7 @@ export const DSL={id:'dsl40c',name:'Marshall DSL40C',modes:['Clean','Crunch','Le
 ].map(([id,label,group])=>({id,group,...spec(label)}))};
 const mk=(name,brand,type,color,face,fields)=>({name,brand,type,color,face,controls:fields.map(f=>typeof f==='string'?spec(f):f)});
 export const pedals={
+ m75:mk('Super Badass Distortion','MXR','Distortion','#cbd0d4','m75',['Output','Distortion','Bass','Mid','Treble']),
  ts:mk('Tube Screamer','Ibanez style','Overdrive','#488d52','ibanez',['Drive','Tone','Level']),
  klon:mk('Klon','Centaur style','Overdrive','#c2a36c','klon',['Gain','Treble','Output']),
  kot:mk('King of Tone','Analog Man','Dual overdrive','#795290','dual',['R Volume','R Drive','R Tone','Y Volume','Y Drive','Y Tone']),
@@ -44,8 +45,17 @@ const seed=(id,artist,song,mode,values,chain=[],notes='')=>{
  }
  return {id,artist,song,ampId:DSL.id,mode,toneShift:false,settings:ampValues(mode,verified??values),chain:board,notes,source:verified?'DSL40C cheat sheet · artist-inspired starting point':id==='nile'?'Nile Rodgers-inspired DSL40C starting point · not original rig settings':'Earlier DSL40C recommendations · starting point'};
 };
+export const slashMxrPresetId='slash-mxr-m75';
 export const presets=[
 seed('slash','Slash','Appetite-era crunch','Crunch',[5,5,7,5,4,4],[pedal('ts',{Drive:1,Tone:5,Level:9},'input','Lead boost. Previous solo variant used amp Gain around 6.')],'Bridge humbucker. Use the channel volume to taste.'),
+{
+ ...seed(slashMxrPresetId,'Slash','Super Badass Distortion (M75)','Clean',[3.5,4,6,4,3,3,1],[
+  pedal('m75',{Distortion:5.5,Bass:3.5,Mid:6.5,Treble:4},'input','Clock positions: Distortion 12:30, Bass 10:30, Mid 1:30, Treble 11:00. The 0–10 values are approximate. Start with Output low and match the bypassed volume.')
+ ],'Bridge humbucker. Run the M75 into the amp’s front input on Classic Gain / Clean, with Tone Shift off. Set Classic Volume to taste.\n\nMXR: Distortion 12:30, Bass 10:30, Mid 1:30, Treble 11:00. Start with Output low and match the bypassed volume. Leave the Klon and Tube Screamer off while dialing it in. If it sounds fizzy at bedroom volume, turn down the M75 Treble first.'),
+ guitar:'Bridge humbucker',
+ tags:'Hard rock, Slash-style, MXR M75',
+ source:'Earlier tone recommendation · Slash-inspired starting point, not an original rig'
+},
 seed('zz','ZZ Top','La Grange','Crunch',[5],[pedal('klon',{Gain:2,Treble:6,Output:7},'input','Gain 2–3 was suggested.')],'Main riff. Use the channel volume to taste.'),
 seed('evh','Eddie Van Halen','Early Van Halen','Crunch',[7,5,7,6,5,4],[pedal('phase',{Circuit:'90',Voicing:'Script'},'input','Speed at 9 o’clock.')]),
 seed('zakk','Zakk Wylde','No More Tears','Lead 1',[6,5,7,6,6,4],[pedal('ts',{Drive:0,Tone:6,Level:9})],'Bridge humbucker. Optional solo delay: about 320 ms, 2–3 repeats, 15% mix.'),
