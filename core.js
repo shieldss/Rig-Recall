@@ -1,7 +1,8 @@
-import {DSL,pedals,presets,ampValues} from './gear.js?v=3';
+import {DSL,pedals,presets,ampValues,slashMxrPresetId} from './gear.js?v=4';
 export const key='rig-recall.v1';
+const starterRevision=4;
 export const uid=()=>globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)+Date.now().toString(36);
-export const initial=()=>({version:1,starterRevision:3,selected:presets[0].id,amps:[structuredClone(DSL)],presets:structuredClone(presets)});
+export const initial=()=>({version:1,starterRevision,selected:presets[0].id,amps:[structuredClone(DSL)],presets:structuredClone(presets)});
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const txt=(v,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
 const ident=/^[a-z][a-z0-9-]{0,63}$/i;
@@ -79,7 +80,7 @@ export function move(chain,id,delta){
 // Refresh the starter library once without replacing edited settings, custom rigs, or deleted presets.
 export function upgradeStarters(state){
  const revision=state.starterRevision??1;
- if(revision>=3)return false;
+ if(revision>=starterRevision)return false;
  const previous={
   slash:[5,5,7,5,4,4],zz:[5],evh:[7,5,7,6,5,4],zakk:[6,5,7,6,6,4],jimi:[6,5,8,6,5,4,0],
   john:[4,4,6,7,5,3,2],lenny:[5,5,7,6,5,4,2]
@@ -106,12 +107,18 @@ export function upgradeStarters(state){
   }
  }
  const nile=state.presets.find(p=>p.id==='nile'&&p.ampId===DSL.id&&p.mode==='Clean');
- if(nile&&obj(nile.settings)){
+ if(revision<3&&nile&&obj(nile.settings)){
   const fresh=presets.find(p=>p.id==='nile');
   for(const [k,v] of Object.entries(fresh.settings))if(!Object.hasOwn(nile.settings,k))nile.settings[k]=v;
   if(nile.source==='Earlier DSL40C recommendations · starting point')nile.source=fresh.source;
   if(nile.notes==='Strat position 4 or 2; effects off. The earlier interactive amp values weren’t recoverable.')nile.notes=fresh.notes;
  }
- state.starterRevision=3;
+ // Add only the new preset. Older starter deletions and personal rigs stay as they are.
+ if(!state.presets.some(p=>p.id===slashMxrPresetId)){
+  const next=presets.find(p=>p.id===slashMxrPresetId);
+  const slashIndex=state.presets.findIndex(p=>p.id==='slash');
+  state.presets.splice(slashIndex<0?state.presets.length:slashIndex+1,0,structuredClone(next));
+ }
+ state.starterRevision=starterRevision;
  return true;
 }
